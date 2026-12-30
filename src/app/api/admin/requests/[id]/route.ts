@@ -9,6 +9,7 @@ import {
 } from "@/lib/rbac";
 import { recordAuditLog } from "@/lib/audit";
 import { notifyUser } from "@/lib/notifications";
+import { countInclusiveDays, getAnnualLeaveSummary } from "@/lib/leave-balance";
 
 const patchSchema = z.object({
   kind: z.enum(["LEAVE", "OVERTIME"]),
@@ -80,6 +81,26 @@ export async function PATCH(
       }
 
       assertBranchAccess(actor, existing.branchId);
+
+      if (
+        parsed.data.status === "APPROVED" &&
+        existing.type === "ANNUAL" &&
+        existing.status !== "APPROVED"
+      ) {
+        const requestedDays = countInclusiveDays(existing.startDate, existing.endDate);
+        const balance = await getAnnualLeaveSummary(
+          existing.userId,
+          existing.startDate.getUTCFullYear()
+        );
+        if (requestedDays > balance.remainingDays) {
+          return NextResponse.json(
+            {
+              error: `Tidak dapat menyetujui: sisa kuota cuti tahunan karyawan (${balance.remainingDays} hari) kurang dari pengajuan (${requestedDays} hari).`,
+            },
+            { status: 400 }
+          );
+        }
+      }
 
       const updated = await prisma.leaveRequest.update({
         where: { id },

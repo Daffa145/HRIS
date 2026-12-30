@@ -8,6 +8,7 @@ import {
   canAccessAllBranches,
 } from "@/lib/rbac";
 import { recordAuditLog } from "@/lib/audit";
+import { countInclusiveDays, getAnnualLeaveSummary } from "@/lib/leave-balance";
 
 const createLeaveSchema = z.object({
   kind: z.literal("LEAVE"),
@@ -105,13 +106,38 @@ export async function POST(request: NextRequest) {
     assertBranchAccess(actor, parsed.data.branchId);
 
     if (parsed.data.kind === "LEAVE") {
+      const startDate = new Date(`${parsed.data.startDate}T00:00:00.000Z`);
+      const endDate = new Date(`${parsed.data.endDate}T00:00:00.000Z`);
+      if (endDate < startDate) {
+        return NextResponse.json(
+          { error: "Tanggal selesai cuti harus >= tanggal mulai." },
+          { status: 400 }
+        );
+      }
+
+      if (parsed.data.type === "ANNUAL") {
+        const requestedDays = countInclusiveDays(startDate, endDate);
+        const balance = await getAnnualLeaveSummary(
+          parsed.data.userId,
+          startDate.getUTCFullYear()
+        );
+        if (requestedDays > balance.remainingDays) {
+          return NextResponse.json(
+            {
+              error: `Sisa kuota cuti tahunan tidak mencukupi (tersisa ${balance.remainingDays} hari dari ${balance.quota} hari, diajukan ${requestedDays} hari).`,
+            },
+            { status: 400 }
+          );
+        }
+      }
+
       const created = await prisma.leaveRequest.create({
         data: {
           userId: parsed.data.userId,
           branchId: parsed.data.branchId,
           type: parsed.data.type,
-          startDate: new Date(`${parsed.data.startDate}T00:00:00.000Z`),
-          endDate: new Date(`${parsed.data.endDate}T00:00:00.000Z`),
+          startDate,
+          endDate,
           reason: parsed.data.reason,
         },
         include: {

@@ -72,6 +72,7 @@ export interface EmployeeRow {
   bpjsHealthDeduction?: number;
   bpjsLaborDeduction?: number;
   pph21Deduction?: number;
+  annualLeaveQuota?: number;
   branchName: string | null;
   isActive: boolean;
 }

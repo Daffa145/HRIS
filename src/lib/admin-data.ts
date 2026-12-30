@@ -118,6 +118,7 @@ export async function getEmployeesData(
       bpjsHealthDeduction: true,
       bpjsLaborDeduction: true,
       pph21Deduction: true,
+      annualLeaveQuota: true,
       isActive: true,
       branch: { select: { name: true } },
     },
@@ -141,6 +142,7 @@ export async function getEmployeesData(
     bpjsHealthDeduction: e.bpjsHealthDeduction,
     bpjsLaborDeduction: e.bpjsLaborDeduction,
     pph21Deduction: e.pph21Deduction,
+    annualLeaveQuota: e.annualLeaveQuota,
     branchName: e.branch?.name ?? null,
     isActive: e.isActive,
   }));

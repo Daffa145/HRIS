@@ -14,7 +14,12 @@ const bodySchema = z.object({
 
 export async function POST(request: Request) {
   const cronSecret = request.headers.get("x-cron-secret");
-  const isCron = Boolean(process.env.CRON_SECRET && cronSecret === process.env.CRON_SECRET);
+  const authHeader = request.headers.get("authorization");
+  const envSecret = process.env.CRON_SECRET;
+  const isCron = Boolean(
+    envSecret &&
+      (cronSecret === envSecret || authHeader === `Bearer ${envSecret}`)
+  );
 
   let actorId: string | null = null;
   let allowedBranchId: string | null = null;

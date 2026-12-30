@@ -66,6 +66,11 @@ interface EmployeePortalClientProps {
     position: string | null;
   };
   systemName: string;
+  leaveBalance?: {
+    quota: number;
+    usedDays: number;
+    remainingDays: number;
+  };
   attendances: AttendanceItem[];
   leaves: LeaveItem[];
   overtimes: OvertimeItem[];
@@ -77,6 +82,7 @@ interface EmployeePortalClientProps {
 export function EmployeePortalClient({
   user,
   systemName,
+  leaveBalance = { quota: 12, usedDays: 0, remainingDays: 12 },
   attendances,
   leaves: initialLeaves,
   overtimes: initialOvertimes,
@@ -423,6 +429,21 @@ export function EmployeePortalClient({
               </button>
             </div>
 
+            {/* Saldo Cuti Tahunan */}
+            <div className="rounded-xl border border-slate-200 bg-white p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[11px] font-medium text-slate-500">
+                  Saldo Cuti Tahunan
+                </div>
+                <div className="mt-0.5 text-xs font-bold text-slate-900 tabular-nums">
+                  Sisa {leaveBalance.remainingDays} dari {leaveBalance.quota} hari
+                </div>
+              </div>
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600 tabular-nums">
+                Terpakai {leaveBalance.usedDays} hari
+              </span>
+            </div>
+
             {reqMsg && (
               <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-700">
                 {reqMsg}
@@ -501,6 +522,29 @@ export function EmployeePortalClient({
                         className="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs"
                       />
                     </div>
+                    {reqForm.type === "ANNUAL" && reqForm.startDate && reqForm.endDate && (
+                      (() => {
+                        const startMs = Date.parse(`${reqForm.startDate}T00:00:00Z`);
+                        const endMs = Date.parse(`${reqForm.endDate}T00:00:00Z`);
+                        const days =
+                          Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs
+                            ? Math.floor((endMs - startMs) / 86_400_000) + 1
+                            : 0;
+                        const exceeds = days > leaveBalance.remainingDays;
+                        return (
+                          <div
+                            className={`rounded-lg px-2.5 py-1.5 text-[11px] font-medium ${
+                              exceeds
+                                ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                : "bg-slate-50 text-slate-600 border border-slate-200"
+                            }`}
+                          >
+                            Durasi: <strong>{days} hari</strong> (sisa saldo:{" "}
+                            {leaveBalance.remainingDays} hari)
+                          </div>
+                        );
+                      })()
+                    )}
                   </>
                 ) : (
                   <>

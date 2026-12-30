@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "nightly-auto-absent": {
+      "schedule": "55 23 * * *",
+      "timezone": "Asia/Jakarta",
+      "path": "/api/admin/attendance/auto-absent",
+      "requestMethod": "POST"
+    }
+  }
+}

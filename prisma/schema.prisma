@@ -100,6 +100,7 @@ model User {
   bpjsHealthDeduction Int      @default(0)
   bpjsLaborDeduction  Int      @default(0)
   pph21Deduction      Int      @default(0)
+  annualLeaveQuota    Int      @default(12)
   boundDeviceId       String?
   lastScanLat         Float?
   lastScanLng         Float?

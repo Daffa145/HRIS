@@ -16,6 +16,12 @@ export const metadata: Metadata = {
   title: "KaryaSync HRIS — Operasional & Absensi Multi-Cabang",
   description:
     "Platform manajemen kehadiran, shift kerja, dan operasional multi-cabang dengan Dynamic QR Code dan GPS Geofencing.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "KaryaSync HRIS",
+  },
   icons: {
     icon: [{ url: "/api/public/favicon" }],
     shortcut: [{ url: "/api/public/favicon" }],

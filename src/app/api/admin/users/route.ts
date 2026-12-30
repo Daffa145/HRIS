@@ -23,6 +23,7 @@ const createUserSchema = z.object({
   branchId: z.string().cuid().optional().nullable(),
   payType: z.enum(["MONTHLY", "DAILY", "HOURLY"]).default("MONTHLY"),
   baseSalary: z.number().int().min(0).max(1_000_000_000).default(0),
+  annualLeaveQuota: z.number().int().min(0).max(60).default(12),
 });
 
 export async function GET() {
@@ -46,6 +47,7 @@ export async function GET() {
       branchId: true,
       payType: true,
       baseSalary: true,
+      annualLeaveQuota: true,
       isActive: true,
       branch: { select: { code: true, name: true } },
     },
@@ -119,6 +121,7 @@ export async function POST(request: NextRequest) {
         branchId: parsed.data.branchId || null,
         payType: parsed.data.payType,
         baseSalary: parsed.data.baseSalary,
+        annualLeaveQuota: parsed.data.annualLeaveQuota,
       },
       select: {
         id: true,

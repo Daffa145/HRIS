@@ -221,6 +221,7 @@ export function EmployeesAndRbacTab({
     role: "EMPLOYEE" as EmployeeRow["role"],
     payType: "MONTHLY" as EmployeeRow["payType"],
     baseSalary: 0,
+    annualLeaveQuota: 12,
     isActive: true,
     newPassword: "",
   });
@@ -264,6 +265,7 @@ export function EmployeesAndRbacTab({
       role: emp.role,
       payType: emp.payType,
       baseSalary: emp.baseSalary,
+      annualLeaveQuota: emp.annualLeaveQuota ?? 12,
       isActive: emp.isActive,
       newPassword: "",
     });
@@ -331,6 +333,7 @@ export function EmployeesAndRbacTab({
         branchId: editUserForm.branchId || null,
         payType: editUserForm.payType,
         baseSalary: Number(editUserForm.baseSalary),
+        annualLeaveQuota: Number(editUserForm.annualLeaveQuota),
         isActive: editUserForm.isActive,
       };
       if (currentUser.role === "SUPER_ADMIN") {
@@ -363,6 +366,7 @@ export function EmployeesAndRbacTab({
                 role: data.user.role,
                 payType: data.user.payType,
                 baseSalary: data.user.baseSalary,
+                annualLeaveQuota: data.user.annualLeaveQuota,
                 isActive: data.user.isActive,
               }
             : emp
@@ -1216,6 +1220,24 @@ export function EmployeesAndRbacTab({
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
                   />
                 </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Kuota Cuti Tahunan (Hari / Tahun)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={60}
+                  value={editUserForm.annualLeaveQuota}
+                  onChange={(e) =>
+                    setEditUserForm({
+                      ...editUserForm,
+                      annualLeaveQuota: Number(e.target.value),
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"
+                />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">

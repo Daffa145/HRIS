@@ -17,6 +17,7 @@ const updateUserSchema = z.object({
     .optional(),
   payType: z.enum(["MONTHLY", "DAILY", "HOURLY"]).optional(),
   baseSalary: z.number().int().min(0).max(1_000_000_000).optional(),
+  annualLeaveQuota: z.number().int().min(0).max(60).optional(),
   isActive: z.boolean().optional(),
   password: z.string().min(6, "Password baru minimal 6 karakter.").max(128).optional(),
 });
@@ -124,6 +125,9 @@ export async function PATCH(
           : {}),
         ...(parsed.data.baseSalary !== undefined
           ? { baseSalary: parsed.data.baseSalary }
+          : {}),
+        ...(parsed.data.annualLeaveQuota !== undefined
+          ? { annualLeaveQuota: parsed.data.annualLeaveQuota }
           : {}),
         ...(parsed.data.isActive !== undefined
           ? { isActive: parsed.data.isActive }

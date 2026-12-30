@@ -8,6 +8,7 @@ import {
   Calendar,
   Car,
   CheckCircle2,
+  Download,
   FileText,
   HeartPulse,
   Landmark,
@@ -507,6 +508,16 @@ export function PayrollTab({
                 kasbon aktif
               </span>
             </div>
+          )}
+          {subTab === "payroll" && (
+            <a
+              href="/api/admin/payroll/export"
+              download
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </a>
           )}
           <button
             type="button"
