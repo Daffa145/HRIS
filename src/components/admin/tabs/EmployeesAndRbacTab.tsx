@@ -749,7 +749,7 @@ export function EmployeesAndRbacTab({
                     ) : (
                       paginatedAccounts.map((emp) => (
                         <tr key={emp.id} className="hover:bg-slate-50/80">
-                          <td className="px-5 py-2.5">
+                          <td className="px-5 py-2.5 text-left">
                             <div className="font-semibold text-slate-900">
                               {emp.name}
                             </div>

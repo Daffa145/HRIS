@@ -549,17 +549,17 @@ export function PayrollTab({
             </div>
           )}
 
-          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-6px_rgba(15,23,42,0.04)]">
             <div className="overflow-x-auto max-h-[calc(100vh-305px)] overflow-y-auto">
-              <table className="w-full text-center text-sm">
-                <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/95 backdrop-blur-xs text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <table className="w-full text-center text-xs">
+                <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50/95 backdrop-blur-xs text-center text-slate-500 uppercase tracking-wider">
                   <tr>
-                    <th className="px-5 py-3">Karyawan</th>
-                    <th className="px-5 py-3">Periode &amp; Cabang</th>
-                    <th className="px-5 py-3">Kehadiran</th>
-                    <th className="px-5 py-3">Take Home Pay</th>
-                    <th className="px-5 py-3">Status</th>
-                    <th className="px-5 py-3">Aksi</th>
+                    <th className="px-5 py-2.5">Karyawan</th>
+                    <th className="px-5 py-2.5">Periode &amp; Cabang</th>
+                    <th className="px-5 py-2.5">Kehadiran</th>
+                    <th className="px-5 py-2.5">Take Home Pay</th>
+                    <th className="px-5 py-2.5">Status</th>
+                    <th className="px-5 py-2.5">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -589,34 +589,34 @@ export function PayrollTab({
                     </tr>
                   ) : (
                     paginatedPayrolls.map((p) => (
-                      <tr key={p.id} className="hover:bg-slate-50/60">
-                        <td className="px-4 py-2.5 text-left">
-                          <div className="font-medium text-slate-900">{p.userName}</div>
-                          <div className="text-xs text-slate-500">
+                      <tr key={p.id} className="hover:bg-slate-50/80">
+                        <td className="px-5 py-2.5 text-left">
+                          <div className="font-semibold text-slate-900">{p.userName}</div>
+                          <div className="text-[11px] text-slate-500">
                             {p.employeeCode || "-"} • {p.position || p.payType}
                           </div>
                         </td>
-                        <td className="px-4 py-2.5">
-                          <div className="text-xs font-medium text-slate-800 whitespace-nowrap">
+                        <td className="px-5 py-2.5">
+                          <div className="font-mono font-semibold text-slate-800 tabular-nums whitespace-nowrap">
                             {p.periodStart.slice(0, 10)} s/d {p.periodEnd.slice(0, 10)}
                           </div>
-                          <div className="font-mono text-xs text-slate-500">{p.branchCode}</div>
+                          <div className="font-mono text-[11px] text-slate-500">{p.branchCode}</div>
                         </td>
-                        <td className="px-4 py-2.5 text-xs text-slate-600">
-                          <div>Hadir: {p.presentDays} hari</div>
-                          <div>
+                        <td className="px-5 py-2.5 text-slate-600 tabular-nums">
+                          <div className="font-medium text-slate-700">Hadir: {p.presentDays} hari</div>
+                          <div className="text-[11px] text-slate-500">
                             Telat: {p.lateMinutesTotal}m • Lembur: {p.overtimeMinutesTotal}m
                           </div>
                         </td>
-                        <td className="px-4 py-2.5">
-                          <div className="font-semibold text-slate-900 tabular-nums">
+                        <td className="px-5 py-2.5">
+                          <div className="font-mono font-semibold text-slate-900 tabular-nums">
                             {formatRupiah(p.netPay)}
                           </div>
                           <div className="text-[11px] text-slate-500 tabular-nums">
                             Pokok {formatRupiah(p.grossPay)} • Tunj {formatRupiah(p.allowances)}
                           </div>
                         </td>
-                        <td className="px-4 py-2.5">
+                        <td className="px-5 py-2.5">
                           <span
                             className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                               PAYROLL_STATUS_BADGE[p.status] ?? "bg-slate-100 text-slate-700"
@@ -625,7 +625,7 @@ export function PayrollTab({
                             {PAYROLL_STATUS_LABEL[p.status] ?? p.status}
                           </span>
                         </td>
-                        <td className="px-5 py-3.5">
+                        <td className="px-5 py-2.5">
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
@@ -1086,16 +1086,16 @@ export function PayrollTab({
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
+            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-6px_rgba(15,23,42,0.04)]">
               <div className="overflow-x-auto max-h-[calc(100vh-310px)] overflow-y-auto">
-                <table className="w-full text-center text-sm">
-                  <thead className="sticky top-0 z-10 border-b border-slate-100 bg-slate-50/95 backdrop-blur-xs text-center text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <table className="w-full text-center text-xs">
+                  <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50/95 backdrop-blur-xs text-center text-slate-500 uppercase tracking-wider">
                     <tr>
-                      <th className="px-5 py-3">Karyawan</th>
-                      <th className="px-5 py-3">Keterangan</th>
-                      <th className="px-5 py-3">Cicilan / Bln</th>
-                      <th className="px-5 py-3">Progres Pelunasan</th>
-                      <th className="px-5 py-3">Aksi</th>
+                      <th className="px-5 py-2.5">Karyawan</th>
+                      <th className="px-5 py-2.5">Keterangan</th>
+                      <th className="px-5 py-2.5">Cicilan / Bln</th>
+                      <th className="px-5 py-2.5">Progres Pelunasan</th>
+                      <th className="px-5 py-2.5">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1125,18 +1125,18 @@ export function PayrollTab({
                               )
                             : 100;
                         return (
-                          <tr key={l.id} className="hover:bg-slate-50/60">
-                            <td className="px-5 py-3.5 font-medium text-slate-900">{l.userName}</td>
-                            <td className="px-5 py-3.5 text-xs text-slate-600">{l.title}</td>
-                            <td className="px-5 py-3.5 text-xs font-medium tabular-nums">
+                          <tr key={l.id} className="hover:bg-slate-50/80">
+                            <td className="px-5 py-3 font-semibold text-slate-900">{l.userName}</td>
+                            <td className="px-5 py-3 text-slate-600">{l.title}</td>
+                            <td className="px-5 py-3 font-mono font-medium tabular-nums text-slate-800">
                               {formatRupiah(l.monthlyInstallment)}
                             </td>
-                            <td className="px-5 py-3.5 min-w-44">
+                            <td className="px-5 py-3 min-w-44">
                               <div className="flex items-center justify-between text-[11px] tabular-nums">
-                                <span className="font-semibold text-slate-900">
+                                <span className="font-mono font-semibold text-slate-900">
                                   Sisa {formatRupiah(l.remainingAmount)}
                                 </span>
-                                <span className="text-slate-400">{paidPct}%</span>
+                                <span className="font-mono text-slate-400">{paidPct}%</span>
                               </div>
                               <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                                 <div
@@ -1145,7 +1145,7 @@ export function PayrollTab({
                                 />
                               </div>
                             </td>
-                            <td className="px-5 py-3.5">
+                            <td className="px-5 py-3">
                               <button
                                 type="button"
                                 onClick={() => handleDeleteLoan(l.id)}
