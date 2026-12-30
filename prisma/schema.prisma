@@ -1,0 +1,376 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  HR_ADMIN
+  BRANCH_MANAGER
+  EMPLOYEE
+}
+
+enum PayType {
+  MONTHLY
+  DAILY
+  HOURLY
+}
+
+enum VerificationMethod {
+  QR_DYNAMIC
+  FINGERPRINT_IMPORT
+  MANUAL_OVERRIDE
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  LEAVE
+  HALF_DAY
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  PERMIT
+  UNPAID
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED_SPV
+  APPROVED
+  REJECTED
+}
+
+enum PayrollStatus {
+  DRAFT
+  FINALIZED
+  PAID
+}
+
+model Branch {
+  id                   String   @id @default(cuid())
+  code                 String   @unique
+  name                 String
+  address              String?
+  latitude             Float
+  longitude            Float
+  geofenceRadiusMeters Int      @default(100)
+  qrSecretKey          String
+  timezone             String   @default("Asia/Jakarta")
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  users            User[]
+  shifts           Shift[]
+  attendances           Attendance[]
+  leaveRequests         LeaveRequest[]
+  overtimeRequests      OvertimeRequest[]
+  attendanceCorrections AttendanceCorrection[]
+  payrolls              Payroll[]
+
+  @@index([code])
+  @@index([isActive])
+}
+
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  passwordHash     String
+  name             String
+  employeeCode     String?  @unique
+  phone            String?
+  position         String?
+  department       String?
+  role             Role     @default(EMPLOYEE)
+  branchId         String?
+  payType             PayType  @default(MONTHLY)
+  baseSalary          Int      @default(0)
+  mealAllowance       Int      @default(0)
+  transportAllowance  Int      @default(0)
+  nightShiftAllowance Int      @default(0)
+  bpjsHealthDeduction Int      @default(0)
+  bpjsLaborDeduction  Int      @default(0)
+  pph21Deduction      Int      @default(0)
+  boundDeviceId       String?
+  lastScanLat         Float?
+  lastScanLng         Float?
+  lastScanAt          DateTime?
+  isActive            Boolean  @default(true)
+  twoFactorEnabled    Boolean  @default(false)
+  twoFactorSecret     String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  branch                Branch?                @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  schedules             EmployeeSchedule[]
+  attendances           Attendance[]           @relation("EmployeeAttendances")
+  overriddenRecords     Attendance[]           @relation("AttendanceOverriddenBy")
+  leaveRequests         LeaveRequest[]         @relation("EmployeeLeaveRequests")
+  spvApprovedLeaves     LeaveRequest[]         @relation("LeaveSpvApprover")
+  hrApprovedLeaves      LeaveRequest[]         @relation("LeaveHrApprover")
+  overtimeRequests      OvertimeRequest[]      @relation("EmployeeOvertimeRequests")
+  spvApprovedOvertime   OvertimeRequest[]      @relation("OvertimeSpvApprover")
+  hrApprovedOvertime    OvertimeRequest[]      @relation("OvertimeHrApprover")
+  attendanceCorrections AttendanceCorrection[] @relation("EmployeeCorrections")
+  reviewedCorrections   AttendanceCorrection[] @relation("CorrectionReviewer")
+  loans                 EmployeeLoan[]
+  notifications         Notification[]
+  payrolls              Payroll[]
+  auditLogs             AuditLog[]
+
+  @@index([branchId])
+  @@index([role])
+  @@index([isActive])
+}
+
+model Shift {
+  id           String   @id @default(cuid())
+  branchId     String
+  name         String
+  startTime    String // Format "HH:mm", e.g., "08:00"
+  endTime      String // Format "HH:mm", e.g., "17:00"
+  graceMinutes Int      @default(15)
+  isOvernight  Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  branch      Branch             @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  schedules   EmployeeSchedule[]
+  attendances Attendance[]
+
+  @@index([branchId])
+}
+
+model EmployeeSchedule {
+  id        String   @id @default(cuid())
+  userId    String
+  shiftId   String
+  date      DateTime @db.Date
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shift Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([shiftId])
+  @@index([date])
+}
+
+model Attendance {
+  id                     String             @id @default(cuid())
+  userId                 String
+  branchId               String
+  shiftId                String?
+  date                   DateTime           @db.Date
+  clockInAt              DateTime?
+  clockOutAt             DateTime?
+  clockInLat             Float?
+  clockInLng             Float?
+  clockOutLat            Float?
+  clockOutLng            Float?
+  clockInDistanceMeters  Float?
+  clockOutDistanceMeters Float?
+  clockInSelfiePath      String?
+  clockOutSelfiePath     String?
+  deviceId               String?
+  verificationMethod     VerificationMethod @default(QR_DYNAMIC)
+  status                 AttendanceStatus   @default(PRESENT)
+  lateMinutes            Int                @default(0)
+  notes                  String?
+  overriddenById         String?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  user         User   @relation("EmployeeAttendances", fields: [userId], references: [id], onDelete: Cascade)
+  branch       Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  shift        Shift? @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  overriddenBy User?  @relation("AttendanceOverriddenBy", fields: [overriddenById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, date])
+  @@index([branchId, date])
+  @@index([status])
+}
+
+model LeaveRequest {
+  id              String         @id @default(cuid())
+  userId          String
+  branchId        String
+  type            LeaveType
+  startDate       DateTime       @db.Date
+  endDate         DateTime       @db.Date
+  reason          String
+  attachmentPath  String?
+  status          ApprovalStatus @default(PENDING)
+  spvApprovedById String?
+  spvApprovedAt   DateTime?
+  hrApprovedById  String?
+  hrApprovedAt    DateTime?
+  rejectionReason String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  user          User   @relation("EmployeeLeaveRequests", fields: [userId], references: [id], onDelete: Cascade)
+  branch        Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  spvApprovedBy User?  @relation("LeaveSpvApprover", fields: [spvApprovedById], references: [id], onDelete: SetNull)
+  hrApprovedBy  User?  @relation("LeaveHrApprover", fields: [hrApprovedById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([branchId, status])
+}
+
+model OvertimeRequest {
+  id              String         @id @default(cuid())
+  userId          String
+  branchId        String
+  date            DateTime       @db.Date
+  startTime       String // Format "HH:mm"
+  endTime         String // Format "HH:mm"
+  durationMinutes Int
+  reason          String
+  status          ApprovalStatus @default(PENDING)
+  spvApprovedById String?
+  spvApprovedAt   DateTime?
+  hrApprovedById  String?
+  hrApprovedAt    DateTime?
+  rejectionReason String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  user          User   @relation("EmployeeOvertimeRequests", fields: [userId], references: [id], onDelete: Cascade)
+  branch        Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  spvApprovedBy User?  @relation("OvertimeSpvApprover", fields: [spvApprovedById], references: [id], onDelete: SetNull)
+  hrApprovedBy  User?  @relation("OvertimeHrApprover", fields: [hrApprovedById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([branchId, status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String
+  oldValues  Json?
+  newValues  Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model SystemSetting {
+  id         String   @id @default("default")
+  systemName String   @default("KaryaSync HRIS")
+  appUrl     String   @default("http://localhost:3000")
+  logoPath   String?
+  updatedAt  DateTime @updatedAt
+}
+
+model Payroll {
+  id                   String        @id @default(cuid())
+  userId               String
+  branchId             String
+  periodStart          DateTime      @db.Date
+  periodEnd            DateTime      @db.Date
+  payType              PayType
+  baseSalary           Int
+  presentDays          Int           @default(0)
+  lateMinutesTotal     Int           @default(0)
+  overtimeMinutesTotal Int           @default(0)
+  grossPay             Int           @default(0)
+  allowances           Int           @default(0)
+  overtimePay          Int           @default(0)
+  deductions           Int           @default(0)
+  bpjsDeduction        Int           @default(0)
+  taxDeduction         Int           @default(0)
+  loanDeduction        Int           @default(0)
+  netPay               Int           @default(0)
+  status               PayrollStatus @default(DRAFT)
+  notes                String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, periodStart, periodEnd])
+  @@index([branchId, periodStart])
+  @@index([status])
+}
+
+model AttendanceCorrection {
+  id                String         @id @default(cuid())
+  userId            String
+  branchId          String
+  date              DateTime       @db.Date
+  requestedClockIn  String?
+  requestedClockOut String?
+  reason            String
+  status            ApprovalStatus @default(PENDING)
+  reviewedById      String?
+  reviewedAt        DateTime?
+  rejectionReason   String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  user       User   @relation("EmployeeCorrections", fields: [userId], references: [id], onDelete: Cascade)
+  branch     Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  reviewedBy User?  @relation("CorrectionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([branchId, status])
+}
+
+model EmployeeLoan {
+  id                 String   @id @default(cuid())
+  userId             String
+  title              String
+  totalAmount        Int
+  monthlyInstallment Int
+  remainingAmount    Int
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isActive])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
+model RolePermission {
+  role        Role     @id
+  permissions String[]
+  updatedAt   DateTime @updatedAt
+}
+
