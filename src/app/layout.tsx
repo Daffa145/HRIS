@@ -16,6 +16,11 @@ export const metadata: Metadata = {
   title: "KaryaSync HRIS — Operasional & Absensi Multi-Cabang",
   description:
     "Platform manajemen kehadiran, shift kerja, dan operasional multi-cabang dengan Dynamic QR Code dan GPS Geofencing.",
+  icons: {
+    icon: [{ url: "/api/public/favicon" }],
+    shortcut: [{ url: "/api/public/favicon" }],
+    apple: [{ url: "/api/public/favicon" }],
+  },
 };
 
 export default function RootLayout({

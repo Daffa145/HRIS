@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
@@ -159,6 +159,22 @@ export function AdminShell({
     ROUTE_META.find((item) =>
       item.prefix === "/admin" ? pathname === "/admin" : pathname.startsWith(item.prefix),
     ) ?? ROUTE_META[ROUTE_META.length - 1];
+
+  useEffect(() => {
+    document.title = `${meta.title} — ${systemSettings.systemName}`;
+  }, [meta.title, systemSettings.systemName]);
+
+  useEffect(() => {
+    const version = systemSettings.logoUrl ?? systemSettings.systemName;
+    const href = `/api/public/favicon?v=${encodeURIComponent(version)}`;
+    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "icon";
+      document.head.appendChild(link);
+    }
+    link.href = href;
+  }, [systemSettings.logoUrl, systemSettings.systemName]);
 
   return (
     <div className="flex min-h-screen bg-[#F4F5F7] text-slate-900">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   Database,
@@ -29,6 +30,7 @@ export function SettingsTab({
   onTwoFactorChange,
   onFeedback,
 }: SettingsTabProps) {
+  const router = useRouter();
   const [systemName, setSystemName] = useState(systemSettings.systemName);
   const [appUrl, setAppUrl] = useState(systemSettings.appUrl);
   const [savingIdentity, setSavingIdentity] = useState(false);
@@ -55,6 +57,7 @@ export function SettingsTab({
         systemName: json.settings?.systemName ?? systemName,
         appUrl: json.settings?.appUrl ?? appUrl,
       });
+      router.refresh();
       onFeedback("success", "Identitas sistem berhasil diperbarui.");
     } catch (err) {
       onFeedback("error", err instanceof Error ? err.message : "Gagal menyimpan pengaturan");
@@ -78,6 +81,11 @@ export function SettingsTab({
       if (!res.ok) throw new Error(json.error || "Gagal mengunggah logo");
 
       onSystemSettingsChange({ ...systemSettings, logoUrl: json.logoUrl });
+      const href = `/api/public/favicon?v=${Date.now()}`;
+      document.querySelectorAll<HTMLLinkElement>('link[rel*="icon"]').forEach((el) => {
+        el.href = href;
+      });
+      router.refresh();
       onFeedback("success", "Logo sistem berhasil diperbarui.");
     } catch (err) {
       onFeedback("error", err instanceof Error ? err.message : "Gagal mengunggah logo");
@@ -95,6 +103,11 @@ export function SettingsTab({
       if (!res.ok) throw new Error(json.error || "Gagal menghapus logo");
 
       onSystemSettingsChange({ ...systemSettings, logoUrl: null });
+      const href = `/api/public/favicon?v=${Date.now()}`;
+      document.querySelectorAll<HTMLLinkElement>('link[rel*="icon"]').forEach((el) => {
+        el.href = href;
+      });
+      router.refresh();
       onFeedback("success", "Logo sistem berhasil dihapus.");
     } catch (err) {
       onFeedback("error", err instanceof Error ? err.message : "Gagal menghapus logo");
