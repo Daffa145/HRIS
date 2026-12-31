@@ -3,6 +3,8 @@ import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canAccessAllBranches, hasPermission } from "@/lib/rbac";
 import { getSystemSettings } from "@/lib/settings";
+import { getUserRoleMasterMap, hasRoleMasterDelegate } from "@/lib/role-master";
+import { getUsersBankMap } from "@/lib/user-bank";
 import { testStorageConnection } from "@/lib/storage";
 import type {
   AttendanceRow,
@@ -97,55 +99,79 @@ export async function getBranchesData(
 export async function getEmployeesData(
   scopedWhere: Record<string, unknown>,
 ): Promise<EmployeeRow[]> {
-  const rows = await prisma.user.findMany({
-    where: scopedWhere,
-    orderBy: { name: "asc" },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      employeeCode: true,
-      phone: true,
-      position: true,
-      department: true,
-      role: true,
-      branchId: true,
-      payType: true,
-      baseSalary: true,
-      mealAllowance: true,
-      transportAllowance: true,
-      nightShiftAllowance: true,
-      bpjsHealthDeduction: true,
-      bpjsLaborDeduction: true,
-      pph21Deduction: true,
-      annualLeaveQuota: true,
-      isActive: true,
-      branch: { select: { name: true } },
-    },
-  });
+  const canSelectRoleMaster = hasRoleMasterDelegate();
+  const [rows, roleMasterMap, bankMap] = await Promise.all([
+    prisma.user.findMany({
+      where: scopedWhere,
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        employeeCode: true,
+        phone: true,
+        position: true,
+        department: true,
+        role: true,
+        ...(canSelectRoleMaster
+          ? {
+              roleMasterId: true,
+              roleMaster: { select: { name: true, badgeClass: true } },
+            }
+          : {}),
+        branchId: true,
+        payType: true,
+        baseSalary: true,
+        mealAllowance: true,
+        transportAllowance: true,
+        nightShiftAllowance: true,
+        bpjsHealthDeduction: true,
+        bpjsLaborDeduction: true,
+        pph21Deduction: true,
+        annualLeaveQuota: true,
+        isActive: true,
+        branch: { select: { name: true } },
+      },
+    }),
+    canSelectRoleMaster ? Promise.resolve(null) : getUserRoleMasterMap(),
+    getUsersBankMap(),
+  ]);
 
-  return rows.map((e) => ({
-    id: e.id,
-    name: e.name,
-    email: e.email,
-    employeeCode: e.employeeCode,
-    phone: e.phone,
-    position: e.position,
-    department: e.department,
-    role: e.role,
-    branchId: e.branchId,
-    payType: e.payType,
-    baseSalary: e.baseSalary,
-    mealAllowance: e.mealAllowance,
-    transportAllowance: e.transportAllowance,
-    nightShiftAllowance: e.nightShiftAllowance,
-    bpjsHealthDeduction: e.bpjsHealthDeduction,
-    bpjsLaborDeduction: e.bpjsLaborDeduction,
-    pph21Deduction: e.pph21Deduction,
-    annualLeaveQuota: e.annualLeaveQuota,
-    branchName: e.branch?.name ?? null,
-    isActive: e.isActive,
-  }));
+  return rows.map((e) => {
+    const fallbackRm = roleMasterMap?.get(e.id);
+    const bankInfo = bankMap.get(e.id);
+    const typedE = e as typeof e & {
+      roleMasterId?: string | null;
+      roleMaster?: { name: string; badgeClass: string } | null;
+    };
+    return {
+      id: e.id,
+      name: e.name,
+      email: e.email,
+      employeeCode: e.employeeCode,
+      phone: e.phone,
+      bankName: bankInfo?.bankName ?? null,
+      bankAccountNumber: bankInfo?.bankAccountNumber ?? null,
+      position: e.position,
+      department: e.department,
+      role: e.role,
+      roleMasterId: typedE.roleMasterId ?? fallbackRm?.roleMasterId ?? null,
+      roleMasterName: typedE.roleMaster?.name ?? fallbackRm?.roleMasterName ?? null,
+      roleMasterBadge: typedE.roleMaster?.badgeClass ?? fallbackRm?.roleMasterBadge ?? null,
+      branchId: e.branchId,
+      payType: e.payType,
+      baseSalary: e.baseSalary,
+      mealAllowance: e.mealAllowance,
+      transportAllowance: e.transportAllowance,
+      nightShiftAllowance: e.nightShiftAllowance,
+      bpjsHealthDeduction: e.bpjsHealthDeduction,
+      bpjsLaborDeduction: e.bpjsLaborDeduction,
+      pph21Deduction: e.pph21Deduction,
+      annualLeaveQuota: e.annualLeaveQuota,
+      branchName: e.branch?.name ?? null,
+      isActive: e.isActive,
+    };
+  });
 }
 
 export async function getAttendancesData(

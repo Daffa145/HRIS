@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { AppDialogProvider } from "@/components/AppDialogProvider";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -40,7 +41,7 @@ export default function RootLayout({
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-[#F6F7F9] text-slate-900 selection:bg-blue-600/15 selection:text-blue-900">
-        {children}
+        <AppDialogProvider>{children}</AppDialogProvider>
       </body>
     </html>
   );

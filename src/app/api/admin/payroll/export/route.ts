@@ -6,6 +6,7 @@ import {
   assertPermission,
   canAccessAllBranches,
 } from "@/lib/rbac";
+import { getUsersBankMap } from "@/lib/user-bank";
 
 function csvCell(val: string | number | null | undefined): string {
   const s = String(val ?? "");
@@ -30,26 +31,31 @@ export async function GET(request: NextRequest) {
   const allowedStatuses = new Set(["DRAFT", "FINALIZED", "PAID"]);
 
   const allBranches = canAccessAllBranches(actor.role);
-  const rows = await prisma.payroll.findMany({
-    where: {
-      ...(allBranches ? {} : { branchId: actor.branchId ?? "__none__" }),
-      ...(statusParam && allowedStatuses.has(statusParam)
-        ? { status: statusParam as "DRAFT" | "FINALIZED" | "PAID" }
-        : {}),
-    },
-    orderBy: [{ periodStart: "desc" }, { createdAt: "desc" }],
-    take: 500,
-    include: {
-      user: { select: { name: true, employeeCode: true, position: true } },
-      branch: { select: { code: true, name: true } },
-    },
-  });
+  const [rows, bankMap] = await Promise.all([
+    prisma.payroll.findMany({
+      where: {
+        ...(allBranches ? {} : { branchId: actor.branchId ?? "__none__" }),
+        ...(statusParam && allowedStatuses.has(statusParam)
+          ? { status: statusParam as "DRAFT" | "FINALIZED" | "PAID" }
+          : {}),
+      },
+      orderBy: [{ periodStart: "desc" }, { createdAt: "desc" }],
+      take: 500,
+      include: {
+        user: { select: { name: true, employeeCode: true, position: true } },
+        branch: { select: { code: true, name: true } },
+      },
+    }),
+    getUsersBankMap(),
+  ]);
 
   const header = [
     "Kode Karyawan",
     "Nama Karyawan",
     "Jabatan",
     "Cabang",
+    "Nama Bank",
+    "No. Rekening",
     "Periode Mulai",
     "Periode Selesai",
     "Skema",
@@ -67,12 +73,15 @@ export async function GET(request: NextRequest) {
     "Status",
   ].join(",");
 
-  const lines = rows.map((p) =>
-    [
+  const lines = rows.map((p) => {
+    const bank = bankMap.get(p.userId);
+    return [
       csvCell(p.user.employeeCode ?? "-"),
       csvCell(p.user.name),
       csvCell(p.user.position ?? "-"),
       csvCell(`${p.branch.code} - ${p.branch.name}`),
+      csvCell(bank?.bankName ?? "-"),
+      csvCell(bank?.bankAccountNumber ?? "-"),
       csvCell(p.periodStart.toISOString().slice(0, 10)),
       csvCell(p.periodEnd.toISOString().slice(0, 10)),
       csvCell(p.payType),
@@ -88,8 +97,8 @@ export async function GET(request: NextRequest) {
       csvCell(p.loanDeduction),
       csvCell(p.netPay),
       csvCell(p.status),
-    ].join(",")
-  );
+    ].join(",");
+  });
 
   const csvContent = `\uFEFF${[header, ...lines].join("\r\n")}`;
   const todayStr = new Date().toISOString().slice(0, 10);

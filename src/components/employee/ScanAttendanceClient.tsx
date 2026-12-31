@@ -25,6 +25,7 @@ import {
 import { BrandLogo } from "@/components/BrandLogo";
 import { NotificationBell } from "@/components/NotificationBell";
 import { isWithinGeofence } from "@/lib/geo";
+import { getRoleLabel } from "@/lib/rbac";
 
 interface BranchGeofence {
   code: string;
@@ -69,13 +70,6 @@ interface ScanSuccessResult {
   shiftName: string | null;
   timestamp: string;
 }
-
-const ROLE_LABELS: Record<string, string> = {
-  SUPER_ADMIN: "Pemilik",
-  HR_ADMIN: "Admin HRD",
-  BRANCH_MANAGER: "Kepala Cabang",
-  EMPLOYEE: "Karyawan",
-};
 
 function formatClock(iso?: string | null) {
   if (!iso) return "--:--";
@@ -492,7 +486,7 @@ export function ScanAttendanceClient({
   const completedSteps = [qrReady, gpsReady, selfieReady].filter(Boolean).length;
   const allReady = qrReady && gpsReady && selfieReady && !isDoneToday;
 
-  const roleLabel = ROLE_LABELS[user.role] ?? user.role;
+  const roleLabel = getRoleLabel(user.role);
   const statusLabel =
     liveStatus.clockedIn && !liveStatus.clockedOut
       ? "Siap Absen Pulang"

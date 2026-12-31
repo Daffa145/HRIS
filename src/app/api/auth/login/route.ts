@@ -5,6 +5,7 @@ import { verifyPassword, setSessionCookie } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { recordAuditLog } from "@/lib/audit";
 import { verifyTotpCode } from "@/lib/totp";
+import { isUserRoleActive } from "@/lib/role-master";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Format email tidak valid."),
@@ -67,6 +68,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Email atau password salah, atau akun tidak aktif." },
         { status: 401 }
+      );
+    }
+
+    const roleActive = await isUserRoleActive(user.id, user.role);
+    if (!roleActive) {
+      await recordAuditLog({
+        userId: user.id,
+        action: "LOGIN_BLOCKED_INACTIVE_ROLE",
+        entityType: "User",
+        entityId: user.id,
+        newValues: { role: user.role },
+        ipAddress: ip,
+        userAgent: request.headers.get("user-agent"),
+      });
+
+      return NextResponse.json(
+        {
+          error:
+            "Role akun Anda sedang dinonaktifkan oleh administrator. Hubungi Admin HR.",
+        },
+        { status: 403 }
       );
     }
 

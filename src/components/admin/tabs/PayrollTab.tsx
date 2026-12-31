@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { TablePagination, paginateItems, type PageSizeOption } from "../TablePagination";
+import { SearchableSelect } from "../SearchableSelect";
 import type {
   BranchRow,
   EmployeeLoanRow,
@@ -510,27 +511,25 @@ export function PayrollTab({
             </div>
           )}
           {subTab === "payroll" && (
-            <a
-              href="/api/admin/payroll/export"
-              download
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
-            </a>
+            <>
+              <a
+                href="/api/admin/payroll/export"
+                download
+                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export CSV
+              </a>
+              <button
+                type="button"
+                onClick={() => setGenerateOpen(true)}
+                className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-slate-800 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Generate Payroll
+              </button>
+            </>
           )}
-          <button
-            type="button"
-            onClick={() => setGenerateOpen(true)}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer ${
-              subTab === "payroll"
-                ? "bg-slate-900 text-white shadow-xs hover:bg-slate-800"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-2xs"
-            }`}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Generate Payroll
-          </button>
         </div>
       </div>
 
@@ -725,17 +724,17 @@ export function PayrollTab({
               <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Pilih Karyawan
               </label>
-              <select
+              <SearchableSelect
                 value={compUserId}
-                onChange={(e) => selectEmployeeForComponents(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-900 focus:border-slate-400 focus:bg-white focus:outline-none"
-              >
-                {employees.map((emp) => (
-                  <option key={emp.id} value={emp.id}>
-                    {emp.name} — {emp.branchName ?? "Pusat"}
-                  </option>
-                ))}
-              </select>
+                onChange={selectEmployeeForComponents}
+                searchPlaceholder="Cari nama karyawan atau cabang..."
+                emptyText="Karyawan tidak ditemukan."
+                options={employees.map((emp) => ({
+                  value: emp.id,
+                  label: emp.name,
+                  sublabel: emp.branchName ?? "Pusat",
+                }))}
+              />
             </div>
 
             {/* Section Penambahan */}
@@ -983,17 +982,17 @@ export function PayrollTab({
 
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">Karyawan</label>
-              <select
+              <SearchableSelect
                 value={loanUserId}
-                onChange={(e) => setLoanUserId(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5 text-sm font-medium text-slate-900"
-              >
-                {employees.map((emp) => (
-                  <option key={emp.id} value={emp.id}>
-                    {emp.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setLoanUserId}
+                searchPlaceholder="Cari nama karyawan atau cabang..."
+                emptyText="Karyawan tidak ditemukan."
+                options={employees.map((emp) => ({
+                  value: emp.id,
+                  label: emp.name,
+                  sublabel: emp.branchName ?? "Pusat",
+                }))}
+              />
             </div>
 
             <div>

@@ -4,17 +4,39 @@ import { prisma } from "@/lib/prisma";
 import { getSessionUser, hashPassword } from "@/lib/auth";
 import { AuthorizationError, assertPermission } from "@/lib/rbac";
 import { recordAuditLog } from "@/lib/audit";
+import {
+  findRoleMasterByCode,
+  findRoleMasterById,
+  hasRoleMasterDelegate,
+  setUserRoleMasterId,
+} from "@/lib/role-master";
+import { updateUserBankInfo } from "@/lib/user-bank";
 
 const updateUserSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   employeeCode: z.string().trim().max(32).nullable().optional(),
-  phone: z.string().trim().max(30).nullable().optional(),
+  phone: z
+    .string()
+    .trim()
+    .max(30)
+    .regex(/^\d*$/, "No. WhatsApp hanya boleh berisi angka.")
+    .nullable()
+    .optional(),
+  bankName: z.string().trim().max(60).nullable().optional(),
+  bankAccountNumber: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^\d*$/, "No. Rekening hanya boleh berisi angka.")
+    .nullable()
+    .optional(),
   position: z.string().trim().max(80).nullable().optional(),
   department: z.string().trim().max(80).nullable().optional(),
-  branchId: z.string().cuid().nullable().optional(),
+  branchId: z.string().trim().min(1).max(64).nullable().optional(),
   role: z
     .enum(["SUPER_ADMIN", "HR_ADMIN", "BRANCH_MANAGER", "EMPLOYEE"])
     .optional(),
+  roleMasterId: z.string().trim().min(1).max(64).nullable().optional(),
   payType: z.enum(["MONTHLY", "DAILY", "HOURLY"]).optional(),
   baseSalary: z.number().int().min(0).max(1_000_000_000).optional(),
   annualLeaveQuota: z.number().int().min(0).max(60).optional(),
@@ -78,15 +100,37 @@ export async function PATCH(
       );
     }
 
+    let nextRole = parsed.data.role;
+    let nextRoleMasterId = parsed.data.roleMasterId;
+    let nextRoleMasterMeta: { name: string; badgeClass: string } | null = null;
+
+    if (nextRoleMasterId) {
+      const rm = await findRoleMasterById(nextRoleMasterId);
+      if (!rm || !rm.isActive) {
+        return NextResponse.json(
+          { error: "Master Role tidak ditemukan atau nonaktif." },
+          { status: 400 }
+        );
+      }
+      nextRole = rm.baseRole;
+      nextRoleMasterMeta = { name: rm.name, badgeClass: rm.badgeClass };
+    } else if (nextRole !== undefined) {
+      const rm = await findRoleMasterByCode(nextRole);
+      nextRoleMasterId = rm?.id ?? null;
+      if (rm) {
+        nextRoleMasterMeta = { name: rm.name, badgeClass: rm.badgeClass };
+      }
+    }
+
     if (
-      (parsed.data.role && parsed.data.role !== targetUser.role) ||
+      (nextRole && nextRole !== targetUser.role) ||
       targetUser.role === "SUPER_ADMIN"
     ) {
       if (actor.role !== "SUPER_ADMIN") {
         return NextResponse.json(
           {
             error:
-              "Hanya Super Admin yang berwenang mengubah role atau akun Super Admin.",
+              "Hanya Pemilik yang berwenang mengubah role atau akun Pemilik.",
           },
           { status: 403 }
         );
@@ -96,6 +140,7 @@ export async function PATCH(
     const newPasswordHash = parsed.data.password
       ? await hashPassword(parsed.data.password)
       : undefined;
+    const useDelegate = hasRoleMasterDelegate();
 
     const updated = await prisma.user.update({
       where: { id },
@@ -119,7 +164,10 @@ export async function PATCH(
         ...(parsed.data.branchId !== undefined
           ? { branchId: parsed.data.branchId || null }
           : {}),
-        ...(parsed.data.role !== undefined ? { role: parsed.data.role } : {}),
+        ...(nextRole !== undefined ? { role: nextRole } : {}),
+        ...(useDelegate && nextRoleMasterId !== undefined
+          ? { roleMasterId: nextRoleMasterId }
+          : {}),
         ...(parsed.data.payType !== undefined
           ? { payType: parsed.data.payType }
           : {}),
@@ -138,6 +186,7 @@ export async function PATCH(
         email: true,
         name: true,
         employeeCode: true,
+        phone: true,
         role: true,
         branchId: true,
         payType: true,
@@ -146,6 +195,16 @@ export async function PATCH(
         branch: { select: { name: true } },
       },
     });
+
+    if (!useDelegate && nextRoleMasterId !== undefined) {
+      await setUserRoleMasterId(id, nextRoleMasterId);
+    }
+
+    await updateUserBankInfo(
+      id,
+      parsed.data.bankName,
+      parsed.data.bankAccountNumber
+    );
 
     await recordAuditLog({
       userId: actor.id,
@@ -171,7 +230,17 @@ export async function PATCH(
       },
     });
 
-    return NextResponse.json({ user: updated });
+    return NextResponse.json({
+      user: {
+        ...updated,
+        ...(parsed.data.bankName !== undefined ? { bankName: parsed.data.bankName || null } : {}),
+        ...(parsed.data.bankAccountNumber !== undefined
+          ? { bankAccountNumber: parsed.data.bankAccountNumber || null }
+          : {}),
+        ...(nextRoleMasterId !== undefined ? { roleMasterId: nextRoleMasterId } : {}),
+        ...(nextRoleMasterMeta ? { roleMaster: nextRoleMasterMeta } : {}),
+      },
+    });
   } catch (error) {
     console.error("[PATCH /api/admin/users/[id]] Error:", error);
     return NextResponse.json(

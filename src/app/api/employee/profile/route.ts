@@ -3,9 +3,24 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser, hashPassword, verifyPassword } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
+import { getUserBankInfo, updateUserBankInfo } from "@/lib/user-bank";
 
 const profileSchema = z.object({
-  phone: z.string().trim().max(30).optional().nullable(),
+  phone: z
+    .string()
+    .trim()
+    .max(30)
+    .regex(/^\d*$/, "No. WhatsApp hanya boleh berisi angka.")
+    .optional()
+    .nullable(),
+  bankName: z.string().trim().max(60).optional().nullable(),
+  bankAccountNumber: z
+    .string()
+    .trim()
+    .max(40)
+    .regex(/^\d*$/, "No. Rekening hanya boleh berisi angka.")
+    .optional()
+    .nullable(),
   currentPassword: z.string().min(6).max(128).optional(),
   newPassword: z
     .string()
@@ -76,6 +91,13 @@ export async function PATCH(request: NextRequest) {
       select: { id: true, phone: true },
     });
 
+    await updateUserBankInfo(
+      actor.id,
+      parsed.data.bankName,
+      parsed.data.bankAccountNumber
+    );
+    const bankInfo = await getUserBankInfo(actor.id);
+
     await recordAuditLog({
       userId: actor.id,
       action: nextPasswordHash ? "CHANGE_OWN_PASSWORD" : "UPDATE_OWN_PROFILE",
@@ -83,7 +105,13 @@ export async function PATCH(request: NextRequest) {
       entityId: actor.id,
     });
 
-    return NextResponse.json({ profile: updated });
+    return NextResponse.json({
+      profile: {
+        ...updated,
+        bankName: bankInfo.bankName,
+        bankAccountNumber: bankInfo.bankAccountNumber,
+      },
+    });
   } catch {
     return NextResponse.json(
       { error: "Gagal memperbarui profil." },

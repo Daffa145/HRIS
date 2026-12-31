@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   Clock,
   LayoutDashboard,
+  Megaphone,
   Menu,
   Settings,
   Shield,
@@ -52,6 +53,11 @@ const ROUTE_META: Array<{ prefix: string; title: string; subtitle: string }> = [
     prefix: "/admin/employees",
     title: "Data Karyawan & Gaji",
     subtitle: "Kelola profil karyawan, penempatan lokasi cabang, serta nominal gaji pokok.",
+  },
+  {
+    prefix: "/admin/broadcast",
+    title: "Broadcast WhatsApp",
+    subtitle: "Kirim pengumuman HR ke WhatsApp dan notifikasi karyawan secara terpusat.",
   },
   {
     prefix: "/admin/branches",
@@ -115,6 +121,12 @@ export function AdminShell({
         { href: "/admin/attendance", label: "Absensi Cabang", icon: ClipboardCheck, visible: true },
         { href: "/admin/shifts", label: "Jadwal & Shift", icon: Clock, visible: true },
         { href: "/admin/requests", label: "Cuti & Lembur", icon: CalendarClock, visible: true },
+        {
+          href: "/admin/broadcast",
+          label: "Broadcast WA",
+          icon: Megaphone,
+          visible: permissions.canManageEmployees,
+        },
       ],
     },
     {

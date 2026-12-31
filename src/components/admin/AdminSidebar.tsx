@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, LogOut, QrCode, X, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { getRoleLabel } from "@/lib/rbac";
 import {
   getInitials,
   type BranchRow,
@@ -135,8 +136,8 @@ function SidebarContent({
             <div className="truncate text-xs font-semibold text-white">
               {currentUser.name}
             </div>
-            <div className="text-[10px] font-mono text-slate-400">
-              {currentUser.role}
+            <div className="text-[10px] font-medium text-slate-400">
+              {getRoleLabel(currentUser.role)}
             </div>
           </div>
         </div>

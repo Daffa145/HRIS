@@ -97,18 +97,20 @@ export function MonthlyMatrixCard({
             onChange={(e) => setMonth(e.target.value)}
             className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs"
           />
-          <select
-            value={branchId}
-            onChange={(e) => setBranchId(e.target.value)}
-            className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs"
-          >
-            <option value="ALL">Semua Cabang</option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.code} - {b.name}
-              </option>
-            ))}
-          </select>
+          {branches.length > 1 && (
+            <select
+              value={branchId}
+              onChange={(e) => setBranchId(e.target.value)}
+              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs"
+            >
+              <option value="ALL">Semua Cabang</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.code} - {b.name}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             type="button"
             onClick={exportMatrixCsv}

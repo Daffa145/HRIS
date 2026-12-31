@@ -6,6 +6,7 @@ import {
   requireAdminContext,
 } from "@/lib/admin-data";
 import { ensureRolePermissionsLoaded } from "@/lib/rbac-store";
+import { ensureDefaultRoleMasters } from "@/lib/role-master";
 import { EmployeesPageClient } from "@/components/admin/pages/EmployeesPageClient";
 
 async function RbacContent() {
@@ -15,10 +16,11 @@ async function RbacContent() {
     redirect("/admin");
   }
 
-  const [employees, branches, rolePermissions] = await Promise.all([
+  const [employees, branches, rolePermissions, roleMasters] = await Promise.all([
     getEmployeesData(scopedWhere),
     getBranchesData(branchWhere),
     ensureRolePermissionsLoaded(true),
+    ensureDefaultRoleMasters(),
   ]);
 
   return (
@@ -29,6 +31,7 @@ async function RbacContent() {
       currentUser={{ id: user.id, name: user.name, role: user.role }}
       canManageEmployees={permissions.canManageEmployees}
       initialRolePermissions={rolePermissions}
+      initialRoleMasters={roleMasters}
     />
   );
 }

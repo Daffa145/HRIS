@@ -60,9 +60,14 @@ export interface EmployeeRow {
   email: string;
   employeeCode: string | null;
   phone: string | null;
+  bankName?: string | null;
+  bankAccountNumber?: string | null;
   position: string | null;
   department: string | null;
   role: "SUPER_ADMIN" | "HR_ADMIN" | "BRANCH_MANAGER" | "EMPLOYEE";
+  roleMasterId?: string | null;
+  roleMasterName?: string | null;
+  roleMasterBadge?: string | null;
   branchId: string | null;
   payType: "MONTHLY" | "DAILY" | "HOURLY";
   baseSalary: number;
@@ -75,6 +80,19 @@ export interface EmployeeRow {
   annualLeaveQuota?: number;
   branchName: string | null;
   isActive: boolean;
+}
+
+export interface RoleMasterRow {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  badgeClass: string;
+  baseRole: "SUPER_ADMIN" | "HR_ADMIN" | "BRANCH_MANAGER" | "EMPLOYEE";
+  permissions: string[];
+  isSystem: boolean;
+  isActive: boolean;
+  userCount: number;
 }
 
 export interface LeaveRow {

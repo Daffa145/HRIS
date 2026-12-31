@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ensureRolePermissionsLoaded } from "@/lib/rbac-store";
+import { isUserRoleActive } from "@/lib/role-master";
 import type { SessionUser } from "@/lib/rbac";
 
 export const SESSION_COOKIE_NAME = "hris_session";
@@ -131,6 +132,9 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     ]);
 
     if (!user || !user.isActive) return null;
+
+    const roleActive = await isUserRoleActive(user.id, user.role);
+    if (!roleActive) return null;
 
     return {
       id: user.id,

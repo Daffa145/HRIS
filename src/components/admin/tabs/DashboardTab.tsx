@@ -137,18 +137,20 @@ export function DashboardTab({
           <span>Ringkasan &amp; Filter Analitik</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={branchFilter}
-            onChange={(e) => setBranchFilter(e.target.value)}
-            className="rounded-xl border border-slate-200/90 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-2xs focus:border-slate-400 focus:outline-none"
-          >
-            <option value="ALL">Semua Cabang</option>
-            {branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.code} - {b.name}
-              </option>
-            ))}
-          </select>
+          {branches.length > 1 && (
+            <select
+              value={branchFilter}
+              onChange={(e) => setBranchFilter(e.target.value)}
+              className="rounded-xl border border-slate-200/90 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-2xs focus:border-slate-400 focus:outline-none"
+            >
+              <option value="ALL">Semua Cabang</option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.code} - {b.name}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             value={periodDays}
             onChange={(e) => setPeriodDays(e.target.value as "7" | "30" | "ALL")}

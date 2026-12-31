@@ -16,6 +16,7 @@ import {
   User,
 } from "lucide-react";
 import { NotificationBell } from "@/components/NotificationBell";
+import { useAppDialog } from "@/components/AppDialogProvider";
 import {
   EmployeeCorrectionsSection,
   EmployeePayslipsSection,
@@ -64,6 +65,8 @@ interface EmployeePortalClientProps {
     branchId: string | null;
     phone: string | null;
     position: string | null;
+    bankName: string | null;
+    bankAccountNumber: string | null;
   };
   systemName: string;
   leaveBalance?: {
@@ -91,6 +94,7 @@ export function EmployeePortalClient({
   payslips,
 }: EmployeePortalClientProps) {
   const router = useRouter();
+  const { confirm } = useAppDialog();
   const [tab, setTab] = useState<
     "history" | "schedule" | "requests" | "payslips" | "profile"
   >("history");
@@ -116,6 +120,10 @@ export function EmployeePortalClient({
 
   // Profile Form
   const [phone, setPhone] = useState(user.phone ?? "");
+  const [bankName, setBankName] = useState(user.bankName ?? "");
+  const [bankAccountNumber, setBankAccountNumber] = useState(
+    user.bankAccountNumber ?? ""
+  );
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [profMsg, setProfMsg] = useState<string | null>(null);
@@ -204,7 +212,13 @@ export function EmployeePortalClient({
   }
 
   async function handleDeleteRequest(kind: "LEAVE" | "OVERTIME", id: string) {
-    if (!window.confirm("Batalkan pengajuan ini?")) return;
+    const ok = await confirm({
+      title: "Batalkan Pengajuan",
+      message: "Yakin ingin membatalkan pengajuan ini?",
+      confirmLabel: "Ya, Batalkan",
+      tone: "danger",
+    });
+    if (!ok) return;
     const res = await fetch(`/api/admin/requests/${id}?kind=${kind}`, {
       method: "DELETE",
     });
@@ -228,6 +242,8 @@ export function EmployeePortalClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           phone,
+          bankName,
+          bankAccountNumber,
           ...(newPassword ? { currentPassword, newPassword } : {}),
         }),
       });
@@ -729,11 +745,43 @@ export function EmployeePortalClient({
               </label>
               <input
                 type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                 placeholder="0812..."
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono"
               />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nama Bank
+                </label>
+                <input
+                  type="text"
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                  placeholder="BCA / Mandiri / BRI..."
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  No. Rekening
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={bankAccountNumber}
+                  onChange={(e) =>
+                    setBankAccountNumber(e.target.value.replace(/\D/g, ""))
+                  }
+                  placeholder="1234567890"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono"
+                />
+              </div>
             </div>
 
             <div className="pt-2 border-t border-slate-100 space-y-2.5">

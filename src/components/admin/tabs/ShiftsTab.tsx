@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Edit3, Search, Trash2, X } from "lucide-react";
 import { TablePagination, paginateItems, type PageSizeOption } from "../TablePagination";
+import { useAppDialog } from "@/components/AppDialogProvider";
 import type { BranchRow, EmployeeRow, ScheduleRow, ShiftRow } from "../types";
 
 interface ShiftsTabProps {
@@ -42,6 +43,7 @@ export function ShiftsTab({
   setShowScheduleModal,
 }: ShiftsTabProps) {
   const router = useRouter();
+  const { confirm } = useAppDialog();
   const [modalError, setModalError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [scheduleSearch, setScheduleSearch] = useState("");
@@ -160,7 +162,13 @@ export function ShiftsTab({
   }
 
   async function handleDeleteShift(s: ShiftRow) {
-    if (!window.confirm(`Hapus shift "${s.name}"?`)) return;
+    const ok = await confirm({
+      title: "Hapus Shift Kerja",
+      message: `Yakin ingin menghapus shift "${s.name}"?`,
+      confirmLabel: "Ya, Hapus",
+      tone: "danger",
+    });
+    if (!ok) return;
     const res = await fetch(`/api/admin/shifts/${s.id}`, { method: "DELETE" });
     if (res.ok) {
       setShifts((prev) => prev.filter((item) => item.id !== s.id));
@@ -218,7 +226,13 @@ export function ShiftsTab({
   }
 
   async function handleDeleteSchedule(id: string) {
-    if (!window.confirm("Hapus jadwal shift karyawan ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Jadwal Karyawan",
+      message: "Hapus jadwal shift karyawan ini dari daftar?",
+      confirmLabel: "Ya, Hapus",
+      tone: "danger",
+    });
+    if (!ok) return;
     const res = await fetch(`/api/admin/schedules?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });

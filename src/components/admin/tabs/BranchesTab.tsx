@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Edit3, MapPin, Trash2, X } from "lucide-react";
 import { BranchMapPicker } from "../BranchMapPicker";
 import { TablePagination, paginateItems, type PageSizeOption } from "../TablePagination";
+import { useAppDialog } from "@/components/AppDialogProvider";
 import type { BranchRow } from "../types";
 
 interface BranchesTabProps {
@@ -27,6 +28,7 @@ export function BranchesTab({
   setEditBranchId,
 }: BranchesTabProps) {
   const router = useRouter();
+  const { confirm, alert } = useAppDialog();
   const [modalError, setModalError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [resolvingAddress, setResolvingAddress] = useState(false);
@@ -149,13 +151,23 @@ export function BranchesTab({
   }
 
   async function handleDeleteBranch(b: BranchRow) {
-    if (!window.confirm(`Hapus cabang "${b.name}" (${b.code})?`)) return;
+    const ok = await confirm({
+      title: "Hapus Lokasi Cabang",
+      message: `Yakin ingin menghapus cabang "${b.name}" (${b.code})?`,
+      confirmLabel: "Ya, Hapus Cabang",
+      tone: "danger",
+    });
+    if (!ok) return;
     const res = await fetch(`/api/admin/branches/${b.id}`, {
       method: "DELETE",
     });
     const data = await res.json();
     if (!res.ok) {
-      alert(data.error ?? "Gagal menghapus cabang.");
+      await alert({
+        title: "Gagal Menghapus Cabang",
+        message: data.error ?? "Gagal menghapus cabang.",
+        tone: "error",
+      });
       return;
     }
     setBranches((prev) => prev.filter((item) => item.id !== b.id));

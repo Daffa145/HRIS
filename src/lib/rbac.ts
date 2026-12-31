@@ -249,3 +249,45 @@ export function assertBranchAccess(
     );
   }
 }
+
+export interface RoleMasterMeta {
+  code: Role;
+  label: string;
+  description: string;
+  badge: string;
+}
+
+export const ROLE_MASTER: Record<Role, RoleMasterMeta> = {
+  SUPER_ADMIN: {
+    code: "SUPER_ADMIN",
+    label: "Pemilik",
+    description:
+      "Akses penuh ke semua cabang, pengaturan sistem, gaji, dan riwayat keamanan.",
+    badge: "bg-slate-900 text-white",
+  },
+  HR_ADMIN: {
+    code: "HR_ADMIN",
+    label: "Admin HRD",
+    description:
+      "Mengelola data karyawan, absensi, cuti/lembur, dan perhitungan gaji semua cabang.",
+    badge: "bg-blue-50 text-blue-700 ring-1 ring-blue-600/20",
+  },
+  BRANCH_MANAGER: {
+    code: "BRANCH_MANAGER",
+    label: "Kepala Cabang",
+    description:
+      "Memantau absensi, mengatur shift, dan menyetujui pengajuan di cabangnya.",
+    badge: "bg-amber-50 text-amber-800 ring-1 ring-amber-600/20",
+  },
+  EMPLOYEE: {
+    code: "EMPLOYEE",
+    label: "Karyawan",
+    description:
+      "Absen lewat HP, mengajukan cuti/lembur/koreksi, dan melihat slip gaji pribadi.",
+    badge: "bg-slate-100 text-slate-700",
+  },
+};
+
+export function getRoleLabel(role: Role | string): string {
+  return (ROLE_MASTER as Record<string, RoleMasterMeta>)[role]?.label ?? role;
+}

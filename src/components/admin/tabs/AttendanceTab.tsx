@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Edit3, Trash2, X } from "lucide-react";
 import { TablePagination, paginateItems, type PageSizeOption } from "../TablePagination";
+import { useAppDialog } from "@/components/AppDialogProvider";
 import type { AttendanceRow, BranchRow, EmployeeRow } from "../types";
 
 interface AttendanceTabProps {
@@ -30,6 +31,7 @@ export function AttendanceTab({
   setShowImportModal,
 }: AttendanceTabProps) {
   const router = useRouter();
+  const { confirm } = useAppDialog();
   const [modalError, setModalError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [page, setPage] = useState(1);
@@ -157,7 +159,13 @@ export function AttendanceTab({
   }
 
   async function handleDeleteAttendance(id: string) {
-    if (!window.confirm("Hapus catatan absensi ini?")) return;
+    const ok = await confirm({
+      title: "Hapus Catatan Absensi",
+      message: "Catatan absensi yang dihapus tidak dapat dikembalikan. Lanjutkan?",
+      confirmLabel: "Ya, Hapus",
+      tone: "danger",
+    });
+    if (!ok) return;
     const res = await fetch(`/api/admin/attendance/${id}`, {
       method: "DELETE",
     });

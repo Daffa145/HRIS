@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSystemSettings } from "@/lib/settings";
 import { getAnnualLeaveSummary } from "@/lib/leave-balance";
+import { getUserBankInfo } from "@/lib/user-bank";
 import { EmployeePortalClient } from "@/components/employee/EmployeePortalClient";
 
 async function EmployeeHistoryContent() {
@@ -12,12 +13,13 @@ async function EmployeeHistoryContent() {
     redirect("/login?next=/employee");
   }
 
-  const [profile, attendances, leaves, overtimes, schedules, corrections, payslips, settings, leaveBalance] =
+  const [profile, bankInfo, attendances, leaves, overtimes, schedules, corrections, payslips, settings, leaveBalance] =
     await Promise.all([
       prisma.user.findUnique({
         where: { id: sessionUser.id },
         select: { phone: true, position: true },
       }),
+      getUserBankInfo(sessionUser.id),
       prisma.attendance.findMany({
         where: { userId: sessionUser.id },
         orderBy: { date: "desc" },
@@ -79,6 +81,8 @@ async function EmployeeHistoryContent() {
         branchId: sessionUser.branchId,
         phone: profile?.phone ?? null,
         position: profile?.position ?? null,
+        bankName: bankInfo?.bankName ?? null,
+        bankAccountNumber: bankInfo?.bankAccountNumber ?? null,
       }}
       systemName={settings.systemName}
       leaveBalance={leaveBalance}

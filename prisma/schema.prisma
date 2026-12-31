@@ -88,6 +88,8 @@ model User {
   name             String
   employeeCode     String?  @unique
   phone            String?
+  bankName         String?
+  bankAccountNumber String?
   position         String?
   department       String?
   role             Role     @default(EMPLOYEE)
@@ -108,10 +110,12 @@ model User {
   isActive            Boolean  @default(true)
   twoFactorEnabled    Boolean  @default(false)
   twoFactorSecret     String?
+  roleMasterId        String?
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
 
   branch                Branch?                @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  roleMaster            RoleMaster?            @relation(fields: [roleMasterId], references: [id], onDelete: SetNull)
   schedules             EmployeeSchedule[]
   attendances           Attendance[]           @relation("EmployeeAttendances")
   overriddenRecords     Attendance[]           @relation("AttendanceOverriddenBy")
@@ -276,11 +280,13 @@ model AuditLog {
 }
 
 model SystemSetting {
-  id         String   @id @default("default")
-  systemName String   @default("KaryaSync HRIS")
-  appUrl     String   @default("http://localhost:3000")
-  logoPath   String?
-  updatedAt  DateTime @updatedAt
+  id             String   @id @default("default")
+  systemName     String   @default("KaryaSync HRIS")
+  appUrl         String   @default("http://localhost:3000")
+  logoPath       String?
+  waGatewayUrl   String?
+  waGatewayToken String?
+  updatedAt      DateTime @updatedAt
 }
 
 model Payroll {
@@ -373,5 +379,24 @@ model RolePermission {
   role        Role     @id
   permissions String[]
   updatedAt   DateTime @updatedAt
+}
+
+model RoleMaster {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  badgeClass  String   @default("bg-slate-100 text-slate-700")
+  baseRole    Role     @default(EMPLOYEE)
+  permissions String[] @default([])
+  isSystem    Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users User[]
+
+  @@index([baseRole])
+  @@index([isActive])
 }
 
